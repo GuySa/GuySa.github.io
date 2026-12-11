@@ -16,6 +16,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
 API_URL = "https://export.arxiv.org/api/query"
+# The copy currently deployed on the live site. If arXiv refuses or fails a
+# fetch, we republish this instead of an empty digest; the page shows its
+# original "Data fetched" time, so it's clear the data is older.
+PREVIOUS_DATA_URL = "https://guysa.github.io/assets/data/arxiv.json"
+OUTPUT_PATH = "assets/data/arxiv.json"
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 ARXIV_NS = "{http://arxiv.org/schemas/atom}"
 
@@ -126,6 +131,25 @@ def parse_entries(xml_bytes):
         }
 
 
+def keep_previous_data():
+    """Republish the live site's current digest. Returns True on success."""
+    try:
+        req = urllib.request.Request(PREVIOUS_DATA_URL, headers={"User-Agent": "guysa-arxiv-digest/1.0"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+        data = json.loads(raw)
+        if not isinstance(data.get("papers"), list) or not data["papers"]:
+            raise ValueError("previous digest has no papers")
+    except (OSError, ValueError) as exc:
+        print(f"could not reuse previous digest: {exc}", file=sys.stderr)
+        return False
+
+    with open(OUTPUT_PATH, "wb") as f:
+        f.write(raw)
+    print(f"kept previous digest from {data.get('generated_at')} ({len(data['papers'])} papers)")
+    return True
+
+
 def main():
     cutoff = datetime.now(timezone.utc) - timedelta(days=WINDOW_DAYS)
 
@@ -136,6 +160,7 @@ def main():
     # through everything (up to MAX_RESULTS) and filter by published date
     # afterwards, so a stray old-but-updated entry can't cut the fetch short.
     papers = {}
+    fetch_failed = False
     start = 0
     page_size = 200
     while start < MAX_RESULTS:
@@ -145,6 +170,7 @@ def main():
             entries = list(parse_entries(xml_bytes))
         except (OSError, ET.ParseError) as exc:
             print(f"error fetching start={start}: {exc}", file=sys.stderr)
+            fetch_failed = True
             break
 
         if not entries:
@@ -162,6 +188,12 @@ def main():
         start += batch
         time.sleep(3)  # be polite to arXiv's API
 
+    # A failed fetch that got nothing at all would publish an empty digest;
+    # keep yesterday's instead. (A fetch that failed partway still publishes
+    # what it got, which is newer than the previous digest.)
+    if fetch_failed and not papers and keep_previous_data():
+        return
+
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "window_days": WINDOW_DAYS,
@@ -169,10 +201,10 @@ def main():
         "papers": sorted(papers.values(), key=lambda p: p["published"], reverse=True),
     }
 
-    with open("assets/data/arxiv.json", "w") as f:
+    with open(OUTPUT_PATH, "w") as f:
         json.dump(result, f, indent=0, separators=(",", ":"))
 
-    print(f"wrote {len(result['papers'])} papers to assets/data/arxiv.json")
+    print(f"wrote {len(result['papers'])} papers to {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
@@ -180,3 +212,4 @@ if __name__ == "__main__":
         main()
     except Exception as exc:  # noqa: BLE001 - a stale/missing digest beats blocking the whole site deploy
         print(f"fetch_arxiv.py failed: {exc}", file=sys.stderr)
+        keep_previous_data()
