@@ -1,0 +1,31 @@
+---
+layout: writing
+title: Zoo
+description: "A zoo of animations and pictures from mathematics that I like."
+---
+<section class="section">
+  <div class="wrap">
+    <div class="narrow">
+      <h1>Zoo</h1>
+      <p class="zoo-intro">Animations and pictures from mathematics that I like.</p>
+    </div>
+    <ul class="zoo-grid">
+      {% assign exhibits = site.zoo | sort: "date" | reverse %}
+      {% for item in exhibits %}
+      <li class="zoo-card">
+        <a href="{{ item.url }}">
+          {% if item.thumbnail %}
+          <span class="zoo-thumb">
+            <img class="thumb-light" src="{{ item.thumbnail }}-light.png" alt="" loading="lazy">
+            <img class="thumb-dark" src="{{ item.thumbnail }}-dark.png" alt="" loading="lazy">
+          </span>
+          {% endif %}
+          <span class="zoo-card-title">{{ item.title }}</span>
+        </a>
+        <p class="zoo-card-desc">{{ item.description }}</p>
+        <p class="zoo-card-date">{{ item.date | date: "%-d %B %Y" }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

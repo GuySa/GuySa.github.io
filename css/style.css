@@ -758,3 +758,83 @@ summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* zoo */
+
+.zoo-intro {
+  color: var(--text-muted);
+  margin: 0 0 32px;
+}
+
+.zoo-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-6);
+}
+
+.zoo-card a {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.zoo-card a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.zoo-thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin-bottom: var(--space-3);
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+.zoo-card a:hover .zoo-thumb {
+  border-color: var(--accent);
+}
+
+.zoo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.zoo-thumb .thumb-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .zoo-thumb .thumb-light { display: none; }
+  :root:not([data-theme="light"]) .zoo-thumb .thumb-dark { display: block; }
+}
+
+:root[data-theme="dark"] .zoo-thumb .thumb-light { display: none; }
+:root[data-theme="dark"] .zoo-thumb .thumb-dark { display: block; }
+
+.zoo-card-title {
+  display: block;
+}
+
+.zoo-card-desc {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 4px 0 0;
+}
+
+.zoo-card-date {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 4px 0 0;
+}
+
+.exhibit-back {
+  padding-top: var(--space-8);
+}

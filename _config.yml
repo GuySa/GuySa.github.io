@@ -1,5 +1,18 @@
 url: "https://guysa.github.io"
 permalink: /writing/:title/
+
+collections:
+  zoo:
+    output: true
+    permalink: /zoo/:name/
+
+defaults:
+  - scope:
+      type: zoo
+    values:
+      layout: exhibit
+      excerpt_separator: ""
+
 markdown: kramdown
 
 plugins:
